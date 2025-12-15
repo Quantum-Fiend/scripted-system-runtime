@@ -1,0 +1,81 @@
+{
+    "name": "Scripted Runtime CI Pipeline",
+    "nodes": [
+        {
+            "parameters": {},
+            "name": "Start",
+            "type": "n8n-nodes-base.start",
+            "typeVersion": 1,
+            "position": [
+                250,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "authentication": "oAuth2",
+                "owner": "Quantum-Fiend",
+                "repository": "scripted-system-runtime",
+                "events": [
+                    "push"
+                ]
+            },
+            "name": "GitHub Trigger",
+            "type": "n8n-nodes-base.githubTrigger",
+            "typeVersion": 1,
+            "position": [
+                450,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "command": "python python/analysis/trace_analyzer.py logs/test_trace.log"
+            },
+            "name": "Run Analysis (Sim)",
+            "type": "n8n-nodes-base.executeCommand",
+            "typeVersion": 1,
+            "position": [
+                650,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "content": "🚀 **New Commit Detected on Scripted System Runtime**\n\nBuild Status: ✅ Success\nAnalysis Complete.",
+                "webhookUrl": "https://discord.com/api/webhooks/your-webhook-url"
+            },
+            "name": "Discord Notification",
+            "type": "n8n-nodes-base.discord",
+            "typeVersion": 1,
+            "position": [
+                850,
+                300
+            ]
+        }
+    ],
+    "connections": {
+        "GitHub Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Run Analysis (Sim)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Run Analysis (Sim)": {
+            "main": [
+                [
+                    {
+                        "node": "Discord Notification",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

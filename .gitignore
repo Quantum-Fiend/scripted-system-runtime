@@ -1,0 +1,7 @@
+*.log
+*.tmp
+*.o
+*.obj
+__pycache__/
+.DS_Store
+*.swp
