@@ -1,0 +1,44 @@
+[
+  {
+    "name": "production_hardening",
+    "meta": {},
+    "rules": [
+      {
+        "type": "forbid",
+        "target": {
+          "process": "node"
+        },
+        "conditions": [
+          {
+            "field": "execution_mode",
+            "op": "eq",
+            "value": "background"
+          }
+        ],
+        "actions": [
+          "kill"
+        ]
+      },
+      {
+        "type": "limit",
+        "target": {
+          "resource": "cpu"
+        },
+        "conditions": [],
+        "actions": [
+          "throttle"
+        ]
+      },
+      {
+        "type": "deny",
+        "target": {
+          "network": "outbound"
+        },
+        "conditions": [],
+        "actions": [
+          "block_packet"
+        ]
+      }
+    ]
+  }
+]

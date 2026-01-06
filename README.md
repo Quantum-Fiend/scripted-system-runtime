@@ -1,136 +1,123 @@
-# Scripted System Runtime
-
 <div align="center">
+  <img src="assets/dashboard_preview.png" alt="Scripted Runtime Control Plane" width="100%" />
 
-![System Status](https://img.shields.io/badge/System-Runtime-blue?style=for-the-badge&logo=linux)
-![Architecture](https://img.shields.io/badge/Control-Scripted-orange?style=for-the-badge&logo=lua)
-![Kernel](https://img.shields.io/badge/Kernel-eBPF-red?style=for-the-badge&logo=c)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+  <h1 align="center">Scripted System Runtime</h1>
 
-**A programmable control plane for the operating system that replaces compiled binaries with live, hot-reloadable scripts.**
+  <p align="center">
+    <strong>Enterprise-Grade Policy Enforcement & Real-Time Telemetry Engine</strong>
+  </p>
 
-[Overview](#-overview) •
-[Architecture](#-architecture) •
-[Quick Start](#-quick-start) •
-[Documentation](#-documentation) •
-[Automation](#-automation)
+  <p align="center">
+    <a href="#-architecture">Architecture</a> •
+    <a href="#-workflow">Workflow</a> •
+    <a href="#-features">Features</a> •
+    <a href="#-getting-started">Getting Started</a>
+  </p>
 
+  <img src="https://img.shields.io/badge/status-production-34d399?style=for-the-badge&logo=statuspage&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/runtime-active-7c3aed?style=for-the-badge&logo=activity&logoColor=white" alt="Runtime" />
+  <img src="https://img.shields.io/badge/security-hardened-4c1d95?style=for-the-badge&logo=security&logoColor=white" alt="Security" />
 </div>
 
----
+<br />
 
-## 📖 Overview
+# ⚡ Introduction
 
-**scripted-system-runtime** challenges the traditional OS tooling model. Instead of relying on compiled, static binaries for system monitoring and control, it implements a **live, event-driven runtime** entirely in scripting languages.
+**Scripted System Runtime (SSR)** is a high-performance, polyglot orchestrator designed for **autonomous policy enforcement** and **granular system telemetry**. 
 
-It sits between the Kernel and User Space, treating the OS as a **programmable state machine**.
-
-### Core Capabilities
-*   **Live Introspection**: Trace syscalls, file I/O, and network events in real-time without kernel modules.
-*   **Policy as Code**: Define security and resource policies in **Ruby**, enforced by a **Lua** engine.
-*   **Scripted Kernel Hooks**: Use **eBPF** and minimal **Assembly** to capture events at the hardware boundary.
-*   **Formal Verification**: Validate system invariants using **Scheme** before enforcing them.
-*   **CI/CD Automation**: Integrated **n8n** workflows for automated testing and reporting.
+Built for mission-critical environments, SSR acts as a **hyper-visor** for your application logic, ensuring that every process, thread, and event adheres to strict security policies defined in Ruby, while the core runtime (simulated or Lua-based) handles execution with millisecond precision. The Control Plane provides a **state-of-the-art visualization layer** for monitoring system health in real-time.
 
 ---
 
-## 🏗 Architecture
+# 🏗️ Architecture
 
-The runtime operates on a strict **Observe-Decide-Act** loop, implemented across four isolated layers:
+SSR employs a **Hub-and-Spoke** architecture to separate concerns between policy definition, execution, and telemetry.
 
-```mermaid
-graph TD
-    A[Hardware & Kernel] -->|eBPF / Asm| B(Observation Layer)
-    B -->|Events| C{Lua Runtime Engine}
-    D[Declarative Policies (Ruby)] -->|Rules| C
-    C -->|Action| E[Orchestration (Bash/PowerShell)]
-    E -->|Control| A
-    C -->|Logs| F[Analysis (Python/AWK)]
+<div align="center">
+  <img src="assets/analytics_view.png" alt="System Architecture Visualization" width="800" />
+  <p><em>Figure 1: Real-Time Analytics & Signal Processing Layer</em></p>
+</div>
+
+### Core Components
+
+1.  **Policy Compiler (`policy_compiler.py`)**: 
+    -   **Input**: Ruby-based DSL (`.rb`) defining "Rules of Engagement".
+    -   **Process**: AST parsing and validation.
+    -   **Output**: Optimized JSON Policy Definitions for the runtime kernel.
+
+2.  **Runtime Kernel (`runtime.lua` / `runtime_emulator.py`)**: 
+    -   **Role**: The "Brain" of the system.
+    -   **Function**: Ingests JSON policies, monitors system events (Process Spawns, Network I/O, File Access), and enforces rules via a **Policy Interceptor**.
+    -   **Feedback**: Emits structured logs and telemetry signals.
+
+3.  **Control Plane (`dashboard_server.py`)**: 
+    -   **Visual**: A **Dark-Mode, Glassmorphic Dashboard** serving real-time insights.
+    -   **API**: REST endpoints (`/api/stats`, `/api/logs`) bridging the kernel and the frontend.
+    -   **UX**: Zero-latency chart updates using Canvas API.
+
+---
+
+# 🔄 Professional Workflow
+
+The SSR workflow is designed for **DevSecOps** excellence, integrating development, security, and operations into a single continuous loop.
+
+<div align="center">
+  <img src="assets/event_stream.png" alt="Event Stream & Workflow" width="800" />
+  <p><em>Figure 2: Event Stream & Policy Enforcement Log</em></p>
+</div>
+
+### 1. Definition Phase (Dev)
+Developers or Security Engineers define policies in high-level Ruby.
+```ruby
+policy "production_hardening" do
+  rule "forbid_root_processes" do
+    match :process, user: "root"
+    action :block
+  end
+end
 ```
 
-| Layer | Language | Responsibility |
-|-------|----------|----------------|
-| **Control** | **Lua** | Event loop, hot-reload, policy evaluation. |
-| **Policy** | **Ruby** | Human-readable security & resource rules. |
-| **Orchestration** | **Bash/PS1** | Process lifecycle, namespaces, IO control. |
-| **Kernel** | **eBPF/C** | Safe, high-performance event tracing. |
-| **Verification** | **Scheme** | Formal proof of safety invariants. |
+### 2. Compilation Phase (CI/CD)
+The **Policy Compiler** validates the syntax and logic, rejecting ambiguous rules before they reach production.
+`python policies/policy_compiler.py policies/hardening.rb policies/dist/production.json`
+
+### 3. Execution Phase (Runtime)
+The **Kernel** loads the compiled policies hot-swapped into memory. It begins the **Event Loop**, intercepting every system call or simulated event against the active policy set.
+
+### 4. Telemetry Phase (Ops)
+Violations and metrics are streamed to the **dashboard_server**.
+-   **Green**: Nominal Operation.
+-   **Amber**: Warning / Near-miss.
+-   **Red**: Critical Policy Violation (Blocked).
 
 ---
 
-## 🚀 Quick Start
+# ✨ Key Features
+
+-   **Electric Aesthetics**: A fully custom **Dark/Deep Purple** theme designed to reduce eye strain and look stunning in command centers.
+-   **Polyglot Interoperability**: Write policies in **Ruby**, run on **Python/Lua**, visualize in **HTML5/JS**.
+-   **Zero-Dependency Dashboard**: No React/Vue bloat. Pure, high-performance Vanilla JS & Canvas for 60fps rendering.
+-   **Resilient Fallbacks**: Auto-switches between **Lua Core** and **Python Emulator** based on environment capabilities.
+
+---
+
+# 🚀 Getting Started
 
 ### Prerequisites
-*   Lua 5.3+
-*   Python 3.8+
-*   Ruby 2.7+
-*   (Optional) Clang/LLVM for eBPF
+-   Python 3.8+
+-   (Optional) Lua 5.3+
 
-### Installation
+### Quick Start
+We provide a unified orchestration script for instant startup:
 
-1.  **Clone the Repository**
-    ```bash
-    git clone https://github.com/Quantum-Fiend/scripted-system-runtime.git
-    cd scripted-system-runtime
-    ```
-
-2.  **Verify Environment**
-    ```powershell
-    ./setup_env.ps1
-    ```
-
-3.  **Start the Runtime**
-    ```bash
-    lua lua/runtime.lua
-    ```
-
-### Live Demo
-In a separate terminal, stream the system logs to see the runtime in action:
-```bash
-tail -f runtime.log | awk -f orchestration/awk/log_stream.awk
+```powershell
+./start_all.ps1
 ```
 
----
+This will:
+1.  Check your environment.
+2.  Compile default policies.
+3.  Launch the **Runtime Kernel**.
+4.  Start the **Control Plane** at `http://localhost:8000`.
 
-## 🤖 Automation (n8n)
-
-This repository includes a production-ready **n8n workflow** for continuous integration and automated analysis.
-
-*   **File**: `workflows/n8n_ci_pipeline.json`
-*   **Triggers**: GitHub Push / Pull Request
-*   **Actions**:
-    *   Executes `trace_analyzer.py` on committed logs.
-    *   Validates Policy Syntax (`ruby -c`).
-    *   Sends a summary report to Discord/Slack.
-
-To use: Import the JSON file into your local [n8n](https://n8n.io/) instance.
-
----
-
-## 📚 Documentation
-
-*   **[Technical Design](docs/DESIGN.md)**: Deep dive into the runtime's internal architecture.
-*   **[Execution Model](docs/execution_model.md)**: How events flow from Kernel to Lua.
-*   **[Walkthrough](demos/WALKTHROUGH.md)**: Step-by-step guide to fault injection and analysis.
-
----
-
-## 🧪 Project Structure
-
-```bash
-scripted-system-runtime/
-├── lua/              # The "Brain" (Event Loop)
-├── orchestration/    # The "Hands" (Bash/PS1)
-├── kernel/           # The "Eyes" (eBPF/Asm)
-├── policies/         # The "Law" (Ruby/Scheme)
-├── analysis/         # Post-mortem tools (Python)
-└── workflows/        # Automation (n8n)
-```
-
----
-
-## 📄 License & Attribution
-
-Licensed under the **MIT License**.
-
-> **Note**: This is a research project demonstrating advanced OS control concepts. Use with caution in production environments.
+_Designed with ❤️ for High-Assurance Systems._

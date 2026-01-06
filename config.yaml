@@ -1,0 +1,18 @@
+# Scripted System Runtime Configuration
+system:
+  name: "Scripted System Runtime"
+  environment: "production"
+  debug_mode: false
+
+runtime:
+  tick_rate_ms: 100
+  policy_path: "policies/policies.json"
+  max_event_queue: 1000
+
+logging:
+  level: "INFO"
+  file_path: "runtime.log"
+
+dashboard:
+  host: "localhost"
+  port: 8000

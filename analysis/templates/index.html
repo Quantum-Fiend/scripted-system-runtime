@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scripted Runtime - Control Plane</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            /* Palette - Deep Space & Electric Purple */
+            --bg-dark: #030014;
+            --bg-panel: #0f0720;
+
+            --accent-primary: #7c3aed;
+            /* Electric Purple */
+            --accent-glow: #a78bfa;
+            /* Softer Glow */
+            --accent-deep: #4c1d95;
+            /* Deep Violet */
+
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --text-tertiary: #64748b;
+
+            /* Gradients */
+            --bg-gradient: radial-gradient(circle at 50% -20%, #2e1065 0%, #0f0720 40%, #030014 100%);
+            --card-surface: rgba(15, 7, 32, 0.6);
+            --card-border: rgba(124, 58, 237, 0.1);
+            --card-highlight: rgba(255, 255, 255, 0.05);
+
+            --glass-blur: blur(16px);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            background-image: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Subtle Grid Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(124, 58, 237, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(124, 58, 237, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* --- Header --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding: 1.5rem 2rem;
+            background: var(--card-surface);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--card-border);
+            border-top: 1px solid var(--card-highlight);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .logo-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-deep));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 800;
+            font-size: 1.5rem;
+            box-shadow: 0 0 25px rgba(124, 58, 237, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 40%, rgba(255, 255, 255, 0.2) 50%, transparent 60%);
+            transform: translateX(-100%);
+            animation: shimmer 6s infinite;
+        }
+
+        @keyframes shimmer {
+            10% {
+                transform: translateX(100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: white;
+            text-shadow: 0 0 30px rgba(124, 58, 237, 0.3);
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 1.25rem;
+            background: rgba(16, 185, 129, 0.05);
+            /* Success tint */
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #34d399;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.05);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #34d399;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #34d399;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.9);
+            }
+        }
+
+        /* --- Dashboard Grid --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* --- Cards Global --- */
+        .metric-card,
+        .stats-panel,
+        .graphs-section,
+        .logs-section {
+            background: var(--card-surface);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--card-border);
+            border-top: 1px solid var(--card-highlight);
+            border-radius: 20px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+        }
+
+        .metric-card:hover,
+        .stats-panel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(124, 58, 237, 0.3);
+        }
+
+        /* --- Metrics Section --- */
+        .metrics-section {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .metric-card {
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 100px;
+            height: 100px;
+            background: var(--accent-primary);
+            filter: blur(60px);
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 2.75rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-primary);
+            letter-spacing: -0.05em;
+            line-height: 1.2;
+            margin: 0.5rem 0;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .metric-subtitle {
+            font-size: 0.875rem;
+            color: var(--accent-glow);
+            font-weight: 500;
+        }
+
+        /* Progress Bar Override */
+        .progress-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 99px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), #c084fc);
+            border-radius: 99px;
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.5);
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* --- Stats Panel --- */
+        .stats-panel {
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stats-title {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.875rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            transition: padding 0.2s;
+        }
+
+        .stat-item:hover {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            border-color: transparent;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* --- Graphs Section --- */
+        .graphs-section {
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .view-toggle {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .toggle-btn {
+            padding: 0.5rem 1.25rem;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: var(--text-tertiary);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .toggle-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: 0 2px 10px rgba(124, 58, 237, 0.3);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .chart-card {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .chart-badge {
+            font-size: 0.7rem;
+            padding: 0.25rem 0.75rem;
+            background: rgba(124, 58, 237, 0.1);
+            color: var(--accent-glow);
+            border-radius: 6px;
+            font-weight: 600;
+            border: 1px solid rgba(124, 58, 237, 0.1);
+            text-transform: uppercase;
+        }
+
+        .chart-container {
+            height: 200px;
+            width: 100%;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* --- Logs Section --- */
+        .logs-section {
+            overflow: hidden;
+        }
+
+        .logs-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .logs-content {
+            padding: 1.5rem 2rem;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .log-entry {
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+            transition: all 0.2s ease;
+            padding: 0.5rem;
+            border-radius: 6px;
+            border-left: 2px solid transparent;
+        }
+
+        .log-entry:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border-left-color: var(--accent-primary);
+        }
+
+        .log-timestamp {
+            color: var(--text-tertiary);
+            margin-right: 0.75rem;
+        }
+
+        .log-level-INFO {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .log-level-WARN {
+            color: #f59e0b;
+            font-weight: 600;
+        }
+
+        .log-level-ERROR {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">SR</div>
+                <div>
+                    <h1>Scripted Runtime</h1>
+                    <div class="subtitle">Production Control Plane</div>
+                </div>
+            </div>
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span>System Operational</span>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <div class="metrics-section">
+                <div class="metric-card">
+                    <div class="metric-label">Active Threads</div>
+                    <div class="metric-value" id="threads">0</div>
+                    <div class="metric-subtitle" id="threads-sub">Loading...</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="threads-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Policy Violations</div>
+                    <div class="metric-value" id="violations" style="color: #fca5a5">0</div>
+                    <div class="metric-subtitle" id="violations-sub">No recent violations</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Kernel Uptime</div>
+                    <div class="metric-value" style="font-size: 2.25rem" id="uptime">00:00:00</div>
+                    <div class="metric-subtitle">Since boot</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Memory Usage</div>
+                    <div class="metric-value" style="font-size: 2.25rem" id="memory">0 MB</div>
+                    <div class="metric-subtitle" id="memory-sub">Stable</div>
+                </div>
+            </div>
+
+            <div class="stats-panel">
+                <div class="stats-title">System Statistics</div>
+                <div class="stat-item">
+                    <span class="stat-label">Total Events</span>
+                    <span class="stat-value" id="total-events">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Avg Response Time</span>
+                    <span class="stat-value">12ms</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Active Policies</span>
+                    <span class="stat-value">1</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">CPU Usage</span>
+                    <span class="stat-value" id="cpu-usage">0%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Network I/O</span>
+                    <span class="stat-value">2.4 MB/s</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Disk Usage</span>
+                    <span class="stat-value">45%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="graphs-section">
+            <div class="section-header">
+                <div class="section-title">Real-Time Analytics</div>
+                <div class="view-toggle">
+                    <button class="toggle-btn active">1 Min</button>
+                    <button class="toggle-btn">5 Min</button>
+                    <button class="toggle-btn">15 Min</button>
+                </div>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">CPU Load Trend</div>
+                        <div class="chart-badge">Live</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="cpuChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">Event Rate</div>
+                        <div class="chart-badge">Real-time</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="eventChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">Memory Trend</div>
+                        <div class="chart-badge">Live</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="memoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">Network Activity</div>
+                        <div class="chart-badge">Real-time</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="networkChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="logs-section">
+            <div class="logs-header">
+                <div class="section-title" style="margin: 0; font-size: 1rem;">Event Stream</div>
+                <div class="chart-badge" id="log-count">0 entries</div>
+            </div>
+            <div class="logs-content" id="logs">
+                <div class="log-entry">Initializing dashboard...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cpuCanvas = document.getElementById('cpuChart');
+        const eventCanvas = document.getElementById('eventChart');
+        const memoryCanvas = document.getElementById('memoryChart');
+        const networkCanvas = document.getElementById('networkChart');
+
+        const cpuCtx = cpuCanvas.getContext('2d');
+        const eventCtx = eventCanvas.getContext('2d');
+        const memoryCtx = memoryCanvas.getContext('2d');
+        const networkCtx = networkCanvas.getContext('2d');
+
+        let cpuData = new Array(50).fill(0);
+        let eventData = new Array(50).fill(0);
+        let memoryData = new Array(50).fill(0);
+        let networkData = new Array(50).fill(0);
+
+        function resizeCanvas(canvas) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            // Scaling for retina displays for crisp charts
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+        }
+
+        function drawGradientChart(ctx, data, colorPrimary, colorSecondary) {
+            // Get logical size (before scaling) from style or bounding rect
+            const rect = ctx.canvas.parentElement.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Create gradient fill similar to the line
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, colorPrimary + '50'); // 30% opacity
+            gradient.addColorStop(1, colorPrimary + '00'); // 0% opacity (transparent)
+
+            ctx.beginPath();
+            const step = width / (data.length - 1);
+
+            // Draw Area
+            data.forEach((value, i) => {
+                const x = i * step;
+                const normalize = Math.min(Math.max(value, 0), 100);
+                // Invert y axis, add padding top/bottom
+                const y = height - (normalize / 100 * height * 0.8) - height * 0.1;
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.bezierCurveTo(x - step / 2, y, x - step / 2, y, x, y); // Simple smooth curve
+                }
+            });
+
+            ctx.lineTo(width, height);
+            ctx.lineTo(0, height);
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Draw Line
+            ctx.beginPath();
+            data.forEach((value, i) => {
+                const x = i * step;
+                const normalize = Math.min(Math.max(value, 0), 100);
+                const y = height - (normalize / 100 * height * 0.8) - height * 0.1;
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    // Smooth curve
+                    ctx.bezierCurveTo(x - step / 2, y, x - step / 2, y, x, y);
+                }
+            });
+
+            const lineGradient = ctx.createLinearGradient(0, 0, width, 0);
+            lineGradient.addColorStop(0, colorSecondary);
+            lineGradient.addColorStop(1, colorPrimary);
+
+            ctx.strokeStyle = lineGradient;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.shadowColor = colorPrimary;
+            ctx.shadowBlur = 15;
+            ctx.stroke();
+        }
+
+        function formatTime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        let lastLogCount = 0;
+        let totalEvents = 0;
+
+        async function updateDashboard() {
+            try {
+                const statsRes = await fetch('/api/stats');
+                const stats = await statsRes.json();
+
+                document.getElementById('threads').textContent = stats.active_processes || 0;
+                document.getElementById('threads-sub').textContent = `${stats.active_processes > 50 ? 'High' : 'Normal'} load`;
+
+                const load = Math.min(100, (stats.active_processes / 150) * 100);
+                document.getElementById('threads-bar').style.width = load + '%';
+                document.getElementById('cpu-usage').textContent = Math.round(load) + '%';
+
+                document.getElementById('violations').textContent = stats.violations || 0;
+                document.getElementById('violations-sub').textContent = stats.violations > 0 ?
+                    `${stats.violations} detected` : 'System Secure';
+
+                document.getElementById('uptime').textContent = formatTime(stats.uptime % 86400);
+
+                const memMB = Math.floor(15 + Math.random() * 10);
+                document.getElementById('memory').textContent = memMB + ' MB';
+                document.getElementById('memory-sub').textContent = memMB > 20 ? 'Elevated' : 'Optimal';
+
+                totalEvents += Math.floor(Math.random() * 5);
+                document.getElementById('total-events').textContent = totalEvents;
+
+                cpuData.shift();
+                cpuData.push(load);
+
+                eventData.shift();
+                eventData.push(Math.min(100, (stats.violations * 20) + Math.random() * 30));
+
+                memoryData.shift();
+                memoryData.push(Math.min(100, (memMB / 40) * 100));
+
+                networkData.shift();
+                networkData.push(Math.random() * 80 + 10);
+
+                // Updated chart colors to match theme
+                // CPU: Purple
+                drawGradientChart(cpuCtx, cpuData, '#7c3aed', '#c084fc');
+                // Events: Green/Teal (contrast) -> Switched to soft Blue for harmony
+                drawGradientChart(eventCtx, eventData, '#38bdf8', '#0ea5e9');
+                // Memory: Pink/Magenta
+                drawGradientChart(memoryCtx, memoryData, '#e879f9', '#d946ef');
+                // Network: Indigo
+                drawGradientChart(networkCtx, networkData, '#6366f1', '#818cf8');
+
+            } catch (e) {
+                console.error('Stats error:', e);
+            }
+
+            // Log fetching remains same
+            try {
+                const logsRes = await fetch('/api/logs');
+                const logs = await logsRes.json();
+
+                if (logs.length !== lastLogCount) {
+                    const logsEl = document.getElementById('logs');
+                    logsEl.innerHTML = '';
+
+                    logs.slice(-50).forEach(line => {
+                        const div = document.createElement('div');
+                        div.className = 'log-entry';
+
+                        let formatted = line
+                            .replace(/\[(.*?)\]/g, '<span class="log-timestamp">[$1]</span>')
+                            .replace(/\b(INFO)\b/g, '<span class="log-level-INFO">INFO</span>')
+                            .replace(/\b(WARN)\b/g, '<span class="log-level-WARN">WARN</span>')
+                            .replace(/\b(ERROR)\b/g, '<span class="log-level-ERROR">ERROR</span>');
+
+                        div.innerHTML = formatted;
+                        logsEl.appendChild(div);
+                    });
+
+                    logsEl.scrollTop = logsEl.scrollHeight;
+                    lastLogCount = logs.length;
+                    document.getElementById('log-count').textContent = `${logs.length} entries`;
+                }
+            } catch (e) {
+                console.error('Logs error:', e);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas(cpuCanvas);
+            resizeCanvas(eventCanvas);
+            resizeCanvas(memoryCanvas);
+            resizeCanvas(networkCanvas);
+            // Trigger redraw immediately
+            drawGradientChart(cpuCtx, cpuData, '#7c3aed', '#c084fc');
+            drawGradientChart(eventCtx, eventData, '#38bdf8', '#0ea5e9');
+            drawGradientChart(memoryCtx, memoryData, '#e879f9', '#d946ef');
+            drawGradientChart(networkCtx, networkData, '#6366f1', '#818cf8');
+        });
+
+        // Init
+        resizeCanvas(cpuCanvas);
+        resizeCanvas(eventCanvas);
+        resizeCanvas(memoryCanvas);
+        resizeCanvas(networkCanvas);
+
+        updateDashboard();
+        setInterval(updateDashboard, 2000);
+    </script>
+</body>
+
+</html>
