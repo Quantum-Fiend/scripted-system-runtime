@@ -120,4 +120,4 @@ This will:
 3.  Launch the **Runtime Kernel**.
 4.  Start the **Control Plane** at `http://localhost:8000`.
 
-_Designed with ❤️ for High-Assurance Systems By Tushar Singh._
+_Designed with ❤️ By Tushar Singh._
